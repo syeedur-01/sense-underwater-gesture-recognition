@@ -62,3 +62,10 @@ Thumbs.db
 # Academic thesis knowledge base (local only — never committed)
 docs/thesis/
 AGENTS.md
+ANTIGRAVITY_BRIEF.md
+
+# Local agent skills (tooling, not part of the project artefact)
+.agents/
+
+# Internal consolidation of evaluations outside the reported study (decision D25)
+results/ablation_master_summary.md
