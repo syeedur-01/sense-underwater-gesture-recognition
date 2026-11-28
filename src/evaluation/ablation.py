@@ -33,6 +33,7 @@ __all__ = [
     "build_per_class_gap_table",
     "compute_per_scenario_metrics",
     "paired_scenario_test",
+    "paired_test_frame",
     "render_enhancement_report",
     "render_master_summary",
     "render_stereo_report",
@@ -193,6 +194,47 @@ def paired_scenario_test(
         "selected_p": selected_p,
         "significant": bool(not math.isnan(selected_p) and selected_p < alpha),
     }
+
+
+def paired_test_frame(
+    comparisons: Sequence[tuple[str, Sequence[float], Sequence[float]]],
+    *,
+    alpha: float = 0.05,
+) -> pd.DataFrame:
+    """Tabulate paired scenario tests, including per-scenario direction counts.
+
+    Args:
+        comparisons: ``(label, arm_a, arm_b)`` triples. The tabulated difference is
+            ``arm_a - arm_b`` and the direction counts describe it.
+        alpha: Significance level passed to :func:`paired_scenario_test`.
+
+    Returns:
+        One row per comparison, with the selected test, both p-values, and the
+        number of scenario subsets favouring each arm.
+    """
+    rows: list[dict[str, Any]] = []
+    for label, arm_a, arm_b in comparisons:
+        a = np.asarray(arm_a, dtype=float)
+        b = np.asarray(arm_b, dtype=float)
+        res = paired_scenario_test(a, b, alpha=alpha)
+        diff = a - b
+        rows.append(
+            {
+                "comparison": label,
+                "n": res["n"],
+                "mean_diff": res["mean_diff"],
+                "sd_diff": res["sd_diff"],
+                "shapiro_p": res["shapiro_p"],
+                "selected_test": res["selected_test"],
+                "paired_t_p": res["t_p"],
+                "wilcoxon_p": res["wilcoxon_p"],
+                "significant": res["significant"],
+                "n_a_better": int((diff > 0).sum()),
+                "n_b_better": int((diff < 0).sum()),
+                "n_tied": int((diff == 0).sum()),
+            }
+        )
+    return pd.DataFrame(rows)
 
 
 def widening_gap_correlation(

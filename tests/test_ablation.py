@@ -11,6 +11,7 @@ from src.evaluation.ablation import (
     build_per_class_gap_table,
     compute_per_scenario_metrics,
     paired_scenario_test,
+    paired_test_frame,
     widening_gap_correlation,
 )
 from src.evaluation.metrics import evaluate_predictions
@@ -69,6 +70,47 @@ class TestStatisticalTests:
         res = widening_gap_correlation(base, full)
         assert res["spearman_rho"] == pytest.approx(1.0)
         assert res["spearman_p"] < 0.01
+
+
+class TestPairedTestFrame:
+    def test_direction_counts_and_columns(self):
+        a = [0.90, 0.80, 0.70, 0.60]
+        b = [0.89, 0.81, 0.70, 0.55]
+        frame = paired_test_frame([("Accuracy: a - b", a, b)])
+
+        assert list(frame.columns) == [
+            "comparison",
+            "n",
+            "mean_diff",
+            "sd_diff",
+            "shapiro_p",
+            "selected_test",
+            "paired_t_p",
+            "wilcoxon_p",
+            "significant",
+            "n_a_better",
+            "n_b_better",
+            "n_tied",
+        ]
+        row = frame.iloc[0]
+        assert row["comparison"] == "Accuracy: a - b"
+        assert row["n"] == 4
+        assert row["n_a_better"] == 2
+        assert row["n_b_better"] == 1
+        assert row["n_tied"] == 1
+        assert row["mean_diff"] == pytest.approx(0.0125)
+
+    def test_agrees_with_paired_scenario_test(self):
+        a = [0.70, 0.75, 0.80, 0.85, 0.90, 0.95]
+        b = [0.60, 0.66, 0.69, 0.77, 0.79, 0.88]
+        frame = paired_test_frame([("gap", a, b)])
+        res = paired_scenario_test(a, b)
+        row = frame.iloc[0]
+
+        assert row["selected_test"] == res["selected_test"]
+        assert row["paired_t_p"] == pytest.approx(res["t_p"])
+        assert row["wilcoxon_p"] == pytest.approx(res["wilcoxon_p"])
+        assert bool(row["significant"]) is res["significant"]
 
 
 class TestPerClassGap:

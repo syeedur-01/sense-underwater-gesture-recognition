@@ -35,6 +35,7 @@ from src.evaluation.ablation import (  # noqa: E402
     build_per_class_gap_table,
     compute_per_scenario_metrics,
     paired_scenario_test,
+    paired_test_frame,
     render_enhancement_report,
     render_master_summary,
     render_stereo_report,
@@ -62,6 +63,14 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--device", default=None, help="Torch device string, e.g. 'cuda'.")
     parser.add_argument("--batch-size", type=int, default=None, help="Evaluation batch size.")
     parser.add_argument("--num-workers", type=int, default=None, help="Dataloader workers.")
+    parser.add_argument(
+        "--reported-only",
+        action="store_true",
+        help=(
+            "Rebuild only the reported two-arm enhancement comparison from the existing "
+            "per_scenario_comparison.csv, without running any evaluation or inference."
+        ),
+    )
     return parser.parse_args()
 
 
@@ -146,8 +155,40 @@ def _infer_per_scenario(
     )
 
 
+def build_reported_tables(exp3_dir: Path) -> pd.DataFrame:
+    """Tabulate the reported FUnIE-GAN vs WaterNet comparison.
+
+    The unenhanced arm is retained in the internal record only (decision D25), so the
+    reported table carries the two enhancement methods and nothing else.
+    """
+    scen = pd.read_csv(exp3_dir / "per_scenario_comparison.csv")
+    stats = paired_test_frame(
+        [
+            (
+                "Accuracy: waternet - funie_gan",
+                scen["acc_waternet"],
+                scen["acc_funie_gan"],
+            ),
+            (
+                "Present-class macro F1: waternet - funie_gan",
+                scen["f1_waternet"],
+                scen["f1_funie_gan"],
+            ),
+        ]
+    )
+    stats.to_csv(exp3_dir / "paired_tests_reported.csv", index=False, float_format="%.6f")
+    return stats
+
+
 def main() -> None:
     args = parse_args()
+    if args.reported_only:
+        exp3_dir = RESULTS_DIR / "experiment_3_enhancement"
+        stats = build_reported_tables(exp3_dir)
+        print(f"Wrote {(exp3_dir / 'paired_tests_reported.csv').relative_to(ROOT)}")
+        print(stats.to_string(index=False))
+        return
+
     split_df = pd.read_csv(STANDARD_TEST_CSV)
 
     # Checkpoints and their evaluation directories.
@@ -249,6 +290,7 @@ def main() -> None:
         }
     )
     exp3_scen.to_csv(exp3_dir / "per_scenario_comparison.csv", index=False, float_format="%.6f")
+    build_reported_tables(exp3_dir)
 
     stat_funie_acc = paired_scenario_test(exp3_scen["acc_funie_gan"], exp3_scen["acc_none"])
     stat_funie_f1 = paired_scenario_test(exp3_scen["f1_funie_gan"], exp3_scen["f1_none"])
