@@ -1,0 +1,3 @@
+comparison,n,mean_diff,sd_diff,shapiro_p,selected_test,paired_t_p,wilcoxon_p,significant,n_a_better,n_b_better,n_tied
+Accuracy: waternet - funie_gan,8,0.011107,0.016292,0.424377,paired_t,0.095166,0.093750,False,5,1,2
+Present-class macro F1: waternet - funie_gan,8,0.026347,0.045581,0.004001,wilcoxon,0.146077,0.078125,False,7,1,0
