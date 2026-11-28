@@ -1,0 +1,3 @@
+arm,checkpoint,checkpoint_epoch,parameters,val_macro_f1,test_accuracy,test_macro_f1,test_min_class_accuracy,delta_acc_vs_ref,delta_f1_vs_ref,delta_min_acc_vs_ref,within_macro_f1_noise_band
+SENSE full (text guidance),checkpoints\sense_final_standard_split.pth,45,33565001,0.956383,0.956592,0.939838,0.857143,0.000000,0.000000,0.000000,reference
+SENSE no_text (text guidance off),checkpoints\ablation_text_guidance_none.pth,49,22683993,0.955462,0.963895,0.954032,0.857143,0.007302,0.014194,0.000000,yes

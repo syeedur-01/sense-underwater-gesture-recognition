@@ -1,0 +1,3 @@
+arm,checkpoint,checkpoint_epoch,parameters,val_macro_f1,test_accuracy,test_macro_f1,test_min_class_accuracy,delta_acc_vs_ref,delta_f1_vs_ref,delta_min_acc_vs_ref,within_macro_f1_noise_band
+SENSE full (stereo),checkpoints\sense_final_standard_split.pth,45,33565001,0.956383,0.956592,0.939838,0.857143,0.000000,0.000000,0.000000,reference
+SENSE mono (stereo off),checkpoints\ablation_stereo_mono.pth,42,22345545,0.930883,0.950101,0.935400,0.857143,-0.006491,-0.004438,0.000000,yes
