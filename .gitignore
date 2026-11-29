@@ -69,3 +69,10 @@ ANTIGRAVITY_BRIEF.md
 
 # Internal consolidation of evaluations outside the reported study (decision D25)
 results/ablation_master_summary.md
+
+# Exploratory inference latency script & output (excluded unless formally adopted)
+scripts/benchmark_latency.py
+time_value.md
+
+# Local OBE guidebook reference
+OBE_guidebook_Knowledge_Base.md
