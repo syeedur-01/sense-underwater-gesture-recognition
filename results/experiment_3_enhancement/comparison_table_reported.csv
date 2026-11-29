@@ -1,0 +1,4 @@
+Metric,FUnIE-GAN,WaterNet,Delta (WaterNet - FUnIE-GAN)
+Overall accuracy,0.956592,0.964300,0.007708
+Macro F1,0.939838,0.948149,0.008311
+Minimum class accuracy,0.857143,0.857143,0.000000
