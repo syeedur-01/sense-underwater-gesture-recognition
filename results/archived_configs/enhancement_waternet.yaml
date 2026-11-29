@@ -1,0 +1,69 @@
+data:
+  enhancement_method: waternet
+  image_size: 224
+  num_classes: 17
+  num_workers: 4
+  pin_memory: true
+  split_test: ./data/processed/splits/standard_test.csv
+  split_train: ./data/processed/splits/standard_train.csv
+  split_val: ./data/processed/splits/standard_val.csv
+logging:
+  checkpoint_every_n_epochs: 1
+  log_every_n_steps: 10
+  tensorboard: true
+model:
+  attention:
+    embed_dim: 512
+    num_heads: 8
+  backbone: efficientnet_b4
+  classifier:
+    learnable_temperature: true
+    temperature: 0.07
+  num_classes: 17
+  out_dim: 512
+  pretrained: true
+  shared_weights: true
+  stereo:
+    enabled: true
+  text_guidance:
+    class_prompt_overrides:
+      true_neg: no gesture
+    enabled: true
+    encoder_name: all-MiniLM-L6-v2
+    encoder_type: sentence_bert
+training:
+  base_lr: 0.0003
+  batch_size: 16
+  early_stopping_patience: 10
+  epochs: 50
+  loss:
+    alpha: 0.7
+    beta: 0.3
+    class_weighted: true
+  optimizer: adamw
+  phases:
+    phase1:
+      epochs:
+      - 1
+      - 10
+      freeze_backbone: true
+      lr_scale: 1.0
+    phase2:
+      epochs:
+      - 11
+      - 30
+      freeze_backbone: false
+      lr_scale: 0.1
+      unfreeze_last_n_blocks: 2
+    phase3:
+      epochs:
+      - 31
+      - 50
+      freeze_backbone: false
+      lr_scale: 0.3
+      unfreeze_last_n_blocks: null
+  scheduler: cosine_annealing
+  scheduler_eta_min_ratio: 0.01
+  seed: 42
+  t_max: 50
+  weight_decay: 0.0001
