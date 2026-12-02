@@ -8,13 +8,25 @@ Underwater diver gesture recognition on the CADDY stereo-vision dataset.
 
 ## Project Overview
 
-SENSE is a bi-channel EfficientNet-B4 stereo encoder pipeline for recognising 15 diver hand gestures (+ no-gesture) across 8 real-world underwater scenarios in the CADDY dataset. It combines:
+SENSE is a bi-channel EfficientNet-B4 stereo encoder pipeline for recognising 16 diver hand gestures (+ no-gesture, 17 classes total) across 8 real-world underwater scenarios in the CADDY dataset. It combines:
 
 1. **Underwater image enhancement** — FUnIE-GAN / WaterNet preprocessing.
 2. **Stereo depth fusion** — independent left/right EfficientNet-B4 branches fused via self-attention.
 3. **Semantic text guidance** — cross-modal attention between visual features and CADDIAN class text embeddings (sentence-BERT), followed by a cosine-similarity classification head.
 
 Baselines targeted: Yang et al. (90.08% GoogleLeNet / 88.59% ResNet), DARE (95.87% overall / 92% min-class), VT-UHGR.
+
+---
+
+## Documentation
+
+Detailed project documentation is available in [`doc/`](doc/README.md):
+
+- [Architecture](doc/architecture.md) — SENSE model components, ablation switches, enhancement, and 3-phase training
+- [Data & Splits](doc/data-and-splits.md) — CADDY v2 dataset, standard/LOSO splits, transforms, and enhancement caching
+- [Configuration & Training](doc/configuration-and-training.md) — YAML config inheritance, CLI scripts, and pipeline invariants
+- [Experiments & Results](doc/experiments-and-results.md) — Standard, LOSO cross-scenario, and ablation results
+- [Testing & Development](doc/testing-and-development.md) — Test suite, formatting/linting, and reproducibility
 
 ---
 
@@ -196,82 +208,74 @@ This generates the following files under `data/processed/`:
 ## Directory Structure
 
 ```
-sense-project/
+sugr/
 ├── .venv/                          # git-ignored
 ├── .env                            # git-ignored (copy from .env.example)
 ├── .env.example                    # committed — template for .env
 ├── .gitignore
 ├── requirements.txt
 ├── requirements-dev.txt
-├── pyproject.toml                  # black / ruff config
+├── requirements-lock.txt           # pinned environment lockfile
+├── pyproject.toml                  # black / ruff / pytest config
 ├── .pre-commit-config.yaml
 ├── README.md                       # this file
 ├── Final_plan.md                   # full implementation blueprint
+├── subplan.md                      # supplementary planning notes
+├── doc/                            # project documentation
+│   ├── README.md                   # documentation index
+│   ├── architecture.md
+│   ├── data-and-splits.md
+│   ├── configuration-and-training.md
+│   ├── experiments-and-results.md
+│   └── testing-and-development.md
 ├── data/
 │   ├── raw/
 │   │   └── caddy/                  # untouched original CADDY files (git-ignored)
 │   └── processed/
+│       ├── DATASET_SCHEMA.md       # CADDY v2 schema & layout
 │       ├── enhanced/               # cached FUnIE-GAN/WaterNet outputs (git-ignored)
-│       └── splits/                 # train/val/test + scenario split manifests (git-ignored)
+│       └── splits/                 # train/val/test + scenario split manifests
 ├── weights/
 │   ├── funie_gan/                  # FUnIE-GAN pretrained generator weights
 │   └── waternet/                   # WaterNet pretrained weights
 ├── src/
-│   ├── config.py                   # centralized config loader (paths, env vars)
-│   ├── data/
-│   │   ├── caddy_dataset.py        # CaddyStereoDataset + get_dataloader()
-│   │   ├── transforms.py           # train/eval augmentation pipelines (stereo-consistent)
-│   │   └── splits.py               # manifest builder + split generators
-│   ├── enhancement/
-│   │   ├── funie_gan.py            # FUnIEGANEnhancer wrapper
-│   │   └── waternet.py             # WaterNetEnhancer wrapper
-│   ├── models/
-│   │   ├── visual_encoder.py       # BiChannelEncoder + SingleImageClassifier (baseline)
-│   │   ├── text_encoder.py         # GestureTextEncoder (sentence-BERT)
-│   │   ├── attention.py            # SelfAttentionBlock
-│   │   ├── fusion.py               # CrossModalFusion
-│   │   ├── classifier_head.py      # CosineSimilarityHead
-│   │   └── sense.py                # Full SENSE model (wires all components)
-│   ├── training/
-│   │   ├── losses.py               # SenseLoss (CE + InfoNCE contrastive)
-│   │   ├── trainer.py              # Trainer + PhaseController (progressive unfreezing)
-│   │   └── scheduler.py            # optimizer + scheduler factory
-│   ├── evaluation/
-│   │   ├── metrics.py              # accuracy, F1, confusion matrix, inference time
-│   │   ├── cross_scenario.py       # scenario-holdout aggregation
-│   │   └── ablations.py            # ablation result analysis helpers
-│   └── utils/
-│       ├── logging.py              # TensorBoard wrapper
-│       ├── seed.py                 # set_seed() for full reproducibility
-│       └── checkpoint.py           # save/load checkpoint utilities
+│   ├── config.py                   # centralized config loader (paths, env vars, YAML merge)
+│   ├── data/                       # CaddyStereoDataset, transforms, split generators
+│   ├── enhancement/                # FUnIEGANEnhancer, WaterNetEnhancer
+│   ├── models/                     # SENSE, BiChannelEncoder, GestureTextEncoder, factory, etc.
+│   ├── training/                   # SenseLoss, Trainer, PhaseController, scheduler
+│   ├── evaluation/                 # metrics, cross_scenario, ablation helpers
+│   └── utils/                      # logging, seed, checkpoint utilities
 ├── scripts/
-│   ├── check_env.py                # P0.6 GPU/CUDA verification
-│   ├── verify_dataset.py           # P1.2 dataset integrity checker
-│   ├── generate_splits.py          # P2.1-P2.3 regenerate all manifests & splits
-│   ├── run_eda.py                  # P2.0 standalone EDA computation script
-│   ├── cache_enhanced_images.py    # P3.5 GAN enhancement caching
+│   ├── check_env.py                # GPU/CUDA verification
+│   ├── verify_dataset.py           # dataset integrity checker
+│   ├── generate_splits.py          # regenerate all manifests & splits
+│   ├── run_eda.py                  # standalone EDA computation script
+│   ├── cache_enhanced_images.py    # GAN enhancement caching
 │   ├── train.py                    # main training entry point (--config)
 │   ├── evaluate.py                 # evaluation script (--checkpoint --split)
-│   ├── run_ablation.py             # Phase 10 ablation runner
-│   └── run_cross_scenario.py       # Phase 9 cross-scenario runner
+│   ├── run_ablation.py             # ablation runner & statistical tests
+│   ├── run_cross_scenario.py       # 8-fold LOSO cross-scenario runner
+│   └── make_reported_artefacts.py  # generate thesis-ready tables & figures
 ├── configs/
 │   ├── base.yaml                   # shared defaults
-│   ├── baseline_transfer_learning.yaml
 │   ├── sense_full.yaml             # primary SENSE experiment
 │   ├── sense_no_enhancement.yaml   # ablation: no FUnIE-GAN
 │   ├── sense_waternet.yaml         # ablation: WaterNet enhancement
 │   ├── sense_mono.yaml             # ablation: mono mode
-│   └── sense_no_text.yaml          # ablation: no text guidance
+│   ├── sense_no_text.yaml          # ablation: no text guidance
+│   ├── sense_neither.yaml          # ablation: mono + no text
+│   ├── control_selected_recipe.yaml
+│   ├── baseline_resnet18_trainer.yaml
+│   ├── baseline_transfer_learning.yaml
+│   └── loso_fold_1..8.yaml         # 8-fold LOSO scenario holdout configs
 ├── notebooks/
-│   ├── README.md                    # describes notebook purposes (00-07)
-│   └── (analysis notebooks created in later phases)
-├── tests/
-│   ├── test_env_smoke.py           # P0.13 environment smoke tests
-│   ├── test_data.py                # Phase 2 data pipeline tests
-│   ├── test_models.py              # Phase 5 model unit tests
-│   └── test_training_step.py       # Phase 6 training infrastructure tests
-├── runs/                           # TensorBoard logs (git-ignored)
-└── checkpoints/                    # model weights (git-ignored)
+│   ├── README.md                   # describes notebook purposes (00-07)
+│   └── 00..07_*.ipynb              # analysis notebooks
+├── results/                        # evaluation metrics, figures, and reports
+├── tests/                          # unit and smoke test suite (10 test modules)
+├── runs/                           # TensorBoard logs & run checkpoints (git-ignored)
+└── checkpoints/                    # frozen model weights (git-ignored)
 ```
 
 ---
